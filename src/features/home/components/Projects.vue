@@ -1,28 +1,46 @@
 <script setup lang="ts">
-import { ref, watch, onMounted } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
+import ScrollTrigger from "gsap/ScrollTrigger";
 import { previews } from "../../../content/projects/previews";
+import { getFeaturedPreviews } from "../../../content/projects/previews/featured";
 import { locale } from "../../../i18n/store";
 import PreviewCard from "../../projects/components/PreviewCard.vue";
 import NotchSection from "../../../components/NotchSection.vue";
 import Banner from "../../../components/Banner.vue";
+import Button from "../../../components/Button.vue";
 import { t } from "../../../i18n/utils/translate";
-import { isFeatureEnabled } from "../../../utils/features";
 
 import type { ProjectPreview } from "../../../content/types";
 
-const loadedPreviews = ref<ProjectPreview[] | null>(null);
+const INITIAL_PROJECT_COUNT = 6;
+const loadedPreviews = ref<ProjectPreview[]>([]);
+const projectsGrid = ref<HTMLDivElement | null>(null);
+const showAllProjects = ref(false);
+const visiblePreviews = computed(() =>
+  showAllProjects.value ? loadedPreviews.value : loadedPreviews.value.slice(0, INITIAL_PROJECT_COUNT),
+);
+const hasMoreProjects = computed(() => loadedPreviews.value.length > visiblePreviews.value.length);
+
+const revealAllProjects = async () => {
+  showAllProjects.value = true;
+  await nextTick();
+  ScrollTrigger.refresh();
+  projectsGrid.value?.querySelectorAll<HTMLAnchorElement>("a")[INITIAL_PROJECT_COUNT]?.focus();
+};
 
 const emit = defineEmits<{
   (e: "loaded", previews: ProjectPreview[]): void;
 }>();
 
 const loadPreviews = async () => {
-  if (!locale.value) return;
-  const func = previews[locale.value as keyof typeof previews];
+  const language = locale.value;
+  if (!language) return;
+  const func = previews[language];
   if (!func) return;
   const module = await func();
-  loadedPreviews.value = module.default;
-  emit("loaded", module.default);
+  if (locale.value !== language) return;
+  loadedPreviews.value = [...getFeaturedPreviews(language), ...module.default];
+  emit("loaded", loadedPreviews.value);
 };
 
 watch(locale, loadPreviews);
@@ -41,11 +59,22 @@ onMounted(loadPreviews);
       </div>
     </div>
     <div class="grid">
-      <div class="projects-cards">
-        <PreviewCard v-for="preview in loadedPreviews" :key="preview.title" :preview="preview" />
-        <PreviewCard v-if="isFeatureEnabled('startProject')" />
+      <div id="projects-cards" ref="projectsGrid" class="projects-cards">
+        <PreviewCard v-for="preview in visiblePreviews" :key="preview.slug" :preview="preview" />
       </div>
     </div>
+    <Button
+      v-if="hasMoreProjects"
+      type="button"
+      variant="accent"
+      aria-controls="projects-cards"
+      data-cursor="circle-white"
+      data-sound="click"
+      data-hoversound="hover"
+      @click="revealAllProjects"
+    >
+      {{ t("all-projects") }}
+    </Button>
   </div>
 </template>
 

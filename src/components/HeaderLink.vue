@@ -2,21 +2,28 @@
 const props = defineProps<{
   isActive?: boolean;
   isDarkTheme?: boolean;
+  href?: string;
 }>();
 </script>
 
 <template>
-  <button
+  <component
+    :is="props.href ? 'a' : 'button'"
+    :href="props.href"
+    :type="props.href ? undefined : 'button'"
+    :target="props.href ? '_blank' : undefined"
+    :rel="props.href ? 'noopener noreferrer' : undefined"
     class="header-link"
     data-cursor="circle-white"
     :class="{ 'header-link-active': props.isActive, 'header-link-dark': props.isDarkTheme }"
   >
     <slot></slot>
-  </button>
+  </component>
 </template>
 
 <style scoped lang="scss">
 .header-link {
+  text-align: center;
   letter-spacing: 0.02em;
   font-weight: 700;
   border: none;

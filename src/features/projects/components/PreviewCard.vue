@@ -7,8 +7,6 @@ import { onMounted, onUnmounted, ref } from "vue";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import ButtonRound from "../../../components/ButtonRound.vue";
 import { t } from "../../../i18n/utils/translate";
-import { social } from "../../../content/social";
-import Plus from "../../../components/icons/Plus.vue";
 
 import type { ProjectPreview } from "../../../content/types";
 
@@ -17,7 +15,7 @@ const wrapperRef = ref<HTMLDivElement | null>(null);
 const imageRef = ref<HTMLImageElement | null>(null);
 
 const props = defineProps<{
-  preview?: ProjectPreview;
+  preview: ProjectPreview;
 }>();
 
 onMounted(async () => {
@@ -48,12 +46,14 @@ onUnmounted(() => {
 <template>
   <Link
     class="preview-card children-unclickable"
-    :to="`/project/${props.preview.slug}`"
-    :aria-label="t('switch-to-project', { project: props.preview.title })"
-    data-cursor="arrow"
+    :href="props.preview.externalUrl ?? `/project/${props.preview.slug}`"
+    :external="Boolean(props.preview.externalUrl)"
+    :aria-label="
+      t(props.preview.externalUrl ? 'visit-project-website' : 'switch-to-project', { project: props.preview.title })
+    "
+    :data-cursor="props.preview.externalUrl ? 'arrow-external' : 'arrow'"
     data-sound="click"
     data-hoversound="hover"
-    v-if="props.preview"
   >
     <div class="preview-card-top" ref="wrapperRef">
       <div class="preview-card-image-wrapper">
@@ -75,24 +75,6 @@ onUnmounted(() => {
       <div class="preview-card-copys">
         <h3 class="preview-card-title">{{ props.preview.title }}</h3>
         <p class="preview-card-description">{{ props.preview.description }}</p>
-      </div>
-    </div>
-  </Link>
-
-  <Link
-    v-else
-    class="preview-card children-unclickable"
-    data-cursor="arrow-external"
-    data-hoversound="hover"
-    external
-    :href="social[0].url"
-  >
-    <div class="preview-card-top preview-card-top-empty">
-      <Plus class="preview-card-top-empty-icon" />
-    </div>
-    <div class="preview-card-content">
-      <div class="preview-card-copys">
-        <h3 class="preview-card-title">{{ t("start-a-new-project") }}</h3>
       </div>
     </div>
   </Link>
@@ -203,22 +185,6 @@ onUnmounted(() => {
     position: relative;
     width: 100%;
     aspect-ratio: 16/9;
-
-    &-empty {
-      border: 4px dashed var(--color-grayscale-500);
-      border-radius: var(--radius-lg);
-      background-color: var(--color-grayscale-400);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-
-      &-icon {
-        width: var(--icon-size-lg);
-        color: var(--color-text-300);
-        --icon-color: var(--color-text-300);
-        --stroke-width: 4px;
-      }
-    }
   }
 
   &-copys {

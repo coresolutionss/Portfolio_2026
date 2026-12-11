@@ -6,7 +6,8 @@ import { t } from "../i18n/utils/translate";
 import { useHeaderTheme } from "../composables/useHeaderTheme";
 import { lenis } from "../composables/useScroll";
 import { projectId } from "../composables/useRouteObserver";
-import { social } from "../content/social";
+import { resumeUrl } from "../content/resume";
+import { linkedinUrl } from "../content/social";
 import ButtonRound from "./ButtonRound.vue";
 import ArrowRight from "./icons/ArrowRight.vue";
 import SoundsToggle from "./SoundsToggle.vue";
@@ -97,10 +98,24 @@ const getInTouchClassNames = computed(() => {
     </div>
     <div class="header-right">
       <Button
+        v-if="projectId === null"
+        renderAs="a"
+        variant="accent"
+        size="sm"
+        class="header-resume"
+        :href="resumeUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        :aria-label="t('open-resume')"
+        data-cursor="circle-white"
+        data-sound="click"
+        data-hoversound="hover"
+      >{{ t("resume") }}</Button>
+      <Button
         renderAs="a"
         variant="accent"
         :aria-label="t('get-in-touch')"
-        :href="social.find((item) => item.name === 'mail')?.url ?? ''"
+        :href="linkedinUrl"
         external
         :class="getInTouchClassNames"
         data-cursor="circle-white"
@@ -180,6 +195,12 @@ const getInTouchClassNames = computed(() => {
 
   &-music-toggle {
     display: flex;
+  }
+
+  &-resume {
+    @include mixins.mq("lg") {
+      display: none;
+    }
   }
 
   &-dark {

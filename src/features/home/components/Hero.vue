@@ -1,18 +1,19 @@
-<script setup>
-import Button from "../../../components/Button.vue";
+<script setup lang="ts">
 import Banner from "../../../components/Banner.vue";
 import { preloaderVisible } from "../../../composables/usePreloader";
 import { t } from "../../../i18n/utils/translate";
-import AppearingText from "../../../components/AppearingText.vue";
 </script>
 
 <template>
   <div class="hero">
     <div class="hero-content grid">
       <div class="hero-content-inner" id="hero-content-inner">
-        <div class="hero-content-copys">
-          <h1 class="hero-title">David<br />Heckhoff</h1>
-          <Banner class="hero-banner" :copy="t('job-title')" v-if="!preloaderVisible" animated />
+        <div class="hero-copy">
+          <h1 class="hero-title">Ricky <span>Gagui</span></h1>
+          <div class="hero-details" v-if="!preloaderVisible">
+            <Banner class="hero-banner" :copy="t('job-title')" animated />
+            <p class="hero-summary">{{ t("about-intro") }}</p>
+          </div>
         </div>
       </div>
     </div>
@@ -45,6 +46,10 @@ import AppearingText from "../../../components/AppearingText.vue";
       }
     }
 
+    @media (orientation: landscape) and (max-height: 480px) {
+      padding-bottom: min(24vh, 96px);
+    }
+
     &-inner {
       transform-origin: center center;
       grid-column: 1 / 13;
@@ -65,29 +70,30 @@ import AppearingText from "../../../components/AppearingText.vue";
         width: fit-content;
       }
     }
+  }
 
-    &-copys {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-sm);
+  &-copy {
+    position: relative;
+    padding-top: var(--height-header);
+    text-align: center;
 
-      @include mixins.mq("md") {
-        gap: var(--space-md);
-      }
-    }
-
-    &-button {
-      width: fit-content;
+    @include mixins.landscape {
+      padding-top: 0;
+      text-align: left;
     }
   }
 
   &-title {
     font-weight: 900;
     letter-spacing: 0.02em;
-    font-size: var(--font-size-title-lg);
+    font-size: clamp(2.25rem, 8vw, var(--font-size-title-lg));
 
     @include mixins.landscape {
-      font-size: var(--font-size-title-lg);
+      font-size: clamp(2.25rem, 12vh, var(--font-size-title-lg));
+
+      span {
+        display: block;
+      }
     }
 
     @include mixins.landscape-large {
@@ -101,22 +107,35 @@ import AppearingText from "../../../components/AppearingText.vue";
     }
   }
 
+  &-details {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-sm);
+    width: min(42ch, calc(var(--svw) * 100 - var(--space-outer) * 2));
+    padding-top: var(--space-xxs);
+
+    @include mixins.landscape {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      align-items: flex-start;
+      gap: clamp(12px, 3vh, 28px);
+      width: min(38vw, 460px);
+    }
+
+    @media (orientation: landscape) and (max-height: 480px) {
+      width: 44vw;
+    }
+  }
+
   &-banner {
-    position: absolute;
-    bottom: 0;
-    right: -16px;
-    z-index: 10;
-    transform: rotate(-5deg) translate(0, 65%);
+    transform: rotate(-5deg);
+  }
 
-    @include mixins.mq("sm") {
-      right: -24px;
-      transform: rotate(-5deg) translate(0, 70%);
-    }
-
-    @include mixins.mq("lg") {
-      right: -32px;
-      transform: rotate(-5deg) translate(0, 80%);
-    }
+  &-summary {
+    font-size: clamp(0.875rem, 1.18vw, 1.25rem);
+    line-height: 1.45;
   }
 }
 </style>

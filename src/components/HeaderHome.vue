@@ -6,20 +6,17 @@ import { lenis } from "../composables/useScroll";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useHeaderTheme } from "../composables/useHeaderTheme";
 import { projectId } from "../composables/useRouteObserver";
+import { resumeUrl } from "../content/resume";
 
 const handleLinkClick = (link: string) => {
-  if (!lenis.value) return;
-  lenis.value.scrollTo(link);
+  if (link === "resume") return;
+  lenis.value?.scrollTo(`#${link}`);
 };
 
 type ActiveLink = "about" | "projects" | "contact";
 const activeLink = ref<ActiveLink | null>(null);
 const sections: ActiveLink[] = ["about", "projects", "contact"];
-const ariaLabels = {
-  about: t("about"),
-  projects: t("projects"),
-  contact: t("contact"),
-};
+const menuItems = ["about", "projects", "resume", "contact"] as const;
 
 const isMounted = ref(false);
 
@@ -29,7 +26,7 @@ const ITEM_WIDTH = 128;
 const { isDarkTheme, hasScrolledIntoView } = useHeaderTheme();
 
 const updateBarPosition = () => {
-  const index = sections.indexOf(activeLink.value as ActiveLink);
+  const index = menuItems.findIndex((item) => item === activeLink.value);
   const left = index * ITEM_WIDTH;
   barStyle.value = {
     transform: `translateX(${left}px)`,
@@ -72,21 +69,22 @@ onMounted(() => {
         :style="barStyle"
       ></div>
       <HeaderLink
-        v-for="section in sections"
-        :key="section"
-        :is-active="activeLink === section"
+        v-for="item in menuItems"
+        :key="item"
+        :href="item === 'resume' ? resumeUrl : undefined"
+        :is-active="activeLink === item"
         :class="[
           'header-home-link',
-          { 'header-home-link-active': activeLink === section && hasScrolledIntoView },
+          { 'header-home-link-active': activeLink === item && hasScrolledIntoView },
           'children-unclickable',
         ]"
-        @click="handleLinkClick('#' + section)"
+        @click="handleLinkClick(item)"
         :is-dark-theme="isDarkTheme"
-        :aria-label="ariaLabels[section]"
+        :aria-label="item === 'resume' ? t('open-resume') : undefined"
         data-sound="click"
         data-hoversound="hover"
       >
-        {{ t(section) }}
+        {{ t(item) }}
       </HeaderLink>
     </div>
   </div>

@@ -1,155 +1,110 @@
 <script setup lang="ts">
-import { computed, ref, watchEffect, onBeforeUnmount } from "vue";
+import { computed, ref, watchEffect } from "vue";
 import gsap from "gsap";
-import { locale } from "../../../i18n/store";
-import { t } from "../../../i18n/utils/translate";
-import AppearingText from "../../../components/AppearingText.vue";
-import { BREAKPOINTS } from "../../../utils/sizes";
 import { Vector3 } from "three";
+import AppearingText from "../../../components/AppearingText.vue";
 import ProjectedElement from "../../../components/ProjectedElement.vue";
+import { t } from "../../../i18n/utils/translate";
+import { BREAKPOINTS } from "../../../utils/sizes";
 
 const point = new Vector3(0.75, 2.75, 6.75);
-
 const wrapperRef = ref<HTMLDivElement | null>(null);
-const timelines = ref<{ timeline: gsap.core.Timeline; delay: number }[]>([]);
-const subRefs = ref<HTMLParagraphElement[]>([]);
-let matchMedia: gsap.MatchMedia | null = null;
+const timelines = ref<Record<string, { timeline: gsap.core.Timeline; delay: number }>>({});
+
+const skills = [
+  "React, Vue.js & React Native",
+  "TypeScript, Node.js & NestJS",
+  "Python, FastAPI & Django",
+  "PostgreSQL, MongoDB & Redis",
+  "AWS, Google Cloud & Docker",
+  "OpenAI API & LangChain",
+];
+
+const panels = computed(() => [
+  { id: "skills", title: t("services"), items: skills, delay: 0 },
+  {
+    id: "education",
+    title: t("education"),
+    items: [t("education-degree"), "Angeles University Foundation", t("education-period")],
+    delay: 0.15,
+  },
+]);
 
 const emit = defineEmits<{
   "timeline:created": [timeline: gsap.core.Timeline];
 }>();
 
 watchEffect((onInvalidate) => {
-  const wrapperEl = wrapperRef.value;
-  if (!wrapperEl) return;
+  if (!wrapperRef.value) return;
 
-  if (matchMedia) {
-    matchMedia.revert();
-    matchMedia = null;
-  }
-
-  matchMedia = gsap.matchMedia();
+  const cards = Array.from(wrapperRef.value.children);
+  const textAnimations = Object.values(timelines.value);
+  const matchMedia = gsap.matchMedia();
 
   matchMedia.add(
     {
       isMobile: `(max-width: ${BREAKPOINTS.md - 1}px)`,
       isDesktop: `(min-width: ${BREAKPOINTS.md}px)`,
     },
-    (context) => {
-      const { conditions } = context;
-      const { isMobile } = conditions as { isMobile: boolean; isDesktop: boolean };
+    ({ conditions }) => {
+      const timeline = gsap.timeline({ paused: true });
 
-      const tl = gsap.timeline({
-        paused: true,
-      });
-
-      // Only animate clipPath on desktop
-      if (!isMobile) {
-        tl.fromTo(
-          wrapperEl,
+      if (conditions?.isDesktop) {
+        timeline.fromTo(
+          cards,
           { clipPath: "inset(0% 100% 0% 0%)" },
-          { clipPath: "inset(0% 0% 0% 0%)", duration: 0.4, ease: "none" },
+          { clipPath: "inset(0% 0% 0% 0%)", duration: 0.4, ease: "none", stagger: 0.15 },
           0,
         );
-      } else {
-        // On mobile, ensure clipPath is set to visible immediately
-        gsap.set(wrapperEl, { clipPath: "inset(0% 0% 0% 0%)" });
       }
 
-      for (let i = 0; i < timelines.value.length; i++) {
-        const item = timelines.value[i];
-        if (!item) continue;
-        tl.add(() => {
-          item.timeline.restart(true);
-        }, item.delay + 0.25);
+      for (const animation of textAnimations) {
+        timeline.add(() => {
+          animation.timeline.restart(true);
+        }, animation.delay + 0.25);
       }
 
-      // Only fade in on desktop
-      if (!isMobile && subRefs.value.length > 0) {
-        const subItems = subRefs.value.filter((ref) => ref !== null && ref !== undefined);
-        if (subItems.length > 0) {
-          tl.fromTo(subItems, { opacity: 0 }, { opacity: 1, duration: 0.2, stagger: 0.1 }, 0.3);
-        }
-      } else if (isMobile && subRefs.value.length > 0) {
-        // On mobile, ensure opacity is 1 immediately
-        const subItems = subRefs.value.filter((ref) => ref !== null && ref !== undefined);
-        if (subItems.length > 0) {
-          gsap.set(subItems, { opacity: 1 });
-        }
-      }
+      emit("timeline:created", timeline);
 
-      emit("timeline:created", tl);
-
-      // Return cleanup function
       return () => {
-        tl.kill();
+        timeline.kill();
       };
     },
   );
 
-  onInvalidate(() => {
-    if (matchMedia) {
-      matchMedia.revert();
-      matchMedia = null;
-    }
-  });
+  onInvalidate(() => matchMedia.revert());
 });
 
-onBeforeUnmount(() => {
-  if (matchMedia) {
-    matchMedia.revert();
-  }
-});
-
-const handleTimelineCreated = (timeline: gsap.core.Timeline, delay: number) => {
-  const updatedTimelines = [...timelines.value, { timeline, delay }];
-  timelines.value = updatedTimelines;
+const handleTimelineCreated = (key: string, timeline: gsap.core.Timeline, delay: number) => {
+  timelines.value[key] = { timeline, delay };
 };
-
-const SERVICES_EN = [
-  { name: "Three.js & WebGL" },
-  { name: "Node.js & WebSockets" },
-  { name: "React & Vue" },
-  { name: "Kubernetes & Redis" },
-  { name: "Real-time Multiplayer" },
-] as const satisfies { name: string }[];
-
-const SERVICES_DE = [
-  { name: "Three.js & WebGL" },
-  { name: "Node.js & WebSockets" },
-  { name: "React & Vue" },
-  { name: "Kubernetes & Redis" },
-  { name: "Echtzeit-Mehrspieler" },
-] as const satisfies { name: string }[];
-
-const services = computed(() => {
-  return locale.value === "en" ? SERVICES_EN : SERVICES_DE;
-});
 </script>
 
 <template>
   <ProjectedElement :point="point">
     <div ref="wrapperRef" class="box-services">
-      <div class="box-services-content">
-        <div class="box-services-title">
-          <AppearingText
-            :text="t('services')"
-            :steps="1"
-            :duration="0.35"
-            @timeline:created="(tl: gsap.core.Timeline) => handleTimelineCreated(tl, 0)"
-          />
-        </div>
-        <div class="box-services-list">
-          <div class="box-services-list-item" v-for="(service, index) in services" :key="service.name">
-            <p class="box-services-list-item-name">
+      <div v-for="panel in panels" :key="panel.id" class="box-services-panel" :class="`box-services-${panel.id}`">
+        <div class="box-services-content">
+          <div class="box-services-title">
+            <AppearingText
+              :text="panel.title"
+              :steps="1"
+              :duration="0.35"
+              @timeline:created="(tl) => handleTimelineCreated(panel.id, tl, panel.delay)"
+            />
+          </div>
+          <ul class="box-services-list" role="list">
+            <li v-for="(item, index) in panel.items" :key="index" class="box-services-list-item">
               <AppearingText
-                :text="service.name"
+                :text="item"
                 :steps="1"
                 :duration="0.35"
-                @timeline:created="(tl: gsap.core.Timeline) => handleTimelineCreated(tl, 0.15 + index * 0.1)"
+                @timeline:created="
+                  (tl) => handleTimelineCreated(`${panel.id}-${index}`, tl, panel.delay + 0.15 + index * 0.1)
+                "
               />
-            </p>
-          </div>
+            </li>
+          </ul>
         </div>
       </div>
     </div>
@@ -164,11 +119,12 @@ const services = computed(() => {
   bottom: var(--count-height);
   width: calc(100% - var(--space-outer) * 2);
   left: var(--space-outer);
+  display: grid;
+  gap: var(--space-xs);
 
   @include mixins.landscape {
     width: 480px;
     max-width: calc(var(--svw) * 37);
-    padding-left: var(--line-length);
     position: relative;
     left: 0;
     bottom: 0;
@@ -181,38 +137,40 @@ const services = computed(() => {
     max-width: calc(var(--svw) * 36);
   }
 
-  &::after,
-  &::before {
-    display: none;
+  &-panel {
+    position: relative;
 
     @include mixins.landscape {
-      display: block;
+      padding-left: var(--line-length);
+
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 0;
+        transform: translateY(-50%);
+      }
+
+      &::before {
+        width: var(--line-length);
+        border-top: var(--stroke-sm) solid var(--color-cyan-400);
+      }
+
+      &::after {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background-color: var(--color-cyan-400);
+      }
     }
   }
 
-  &::after {
-    content: "";
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    left: 0;
-    width: 11px;
-    height: 11px;
-    background-color: var(--color-cyan-400);
-    border-radius: 50%;
-  }
-
-  &::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    left: 0;
-    height: 0;
-    border-top: var(--stroke-sm) solid var(--color-cyan-400);
-
+  &-education {
     @include mixins.landscape {
-      width: var(--line-length);
+      position: absolute;
+      top: calc(100% + clamp(8px, 24vh - 74px, 106px));
+      inset-inline: 0;
     }
   }
 
@@ -240,10 +198,17 @@ const services = computed(() => {
     gap: var(--space-xs);
 
     &-item {
-      display: flex;
-      flex-direction: column;
       padding-left: 18px;
       position: relative;
+      font-size: var(--font-size-md);
+
+      @include mixins.landscape {
+        font-size: var(--font-size-sm);
+      }
+
+      @include mixins.landscape-large {
+        font-size: var(--font-size-lg);
+      }
 
       &::before {
         content: "";
@@ -254,18 +219,6 @@ const services = computed(() => {
         height: 4px;
         background-color: var(--color-text-cyan-400);
         border-radius: 50%;
-      }
-
-      &-name {
-        font-size: var(--font-size-md);
-
-        @include mixins.landscape {
-          font-size: var(--font-size-sm);
-        }
-
-        @include mixins.landscape-large {
-          font-size: var(--font-size-lg);
-        }
       }
     }
   }
@@ -280,6 +233,20 @@ const services = computed(() => {
 
     @include mixins.landscape-large {
       font-size: var(--font-size-title-xs);
+    }
+  }
+
+  @media (orientation: landscape) and (max-height: 400px) {
+    &-content {
+      gap: var(--space-xs);
+    }
+
+    &-list {
+      gap: var(--space-xxs);
+    }
+
+    &-list-item {
+      font-size: var(--font-size-xs);
     }
   }
 }
